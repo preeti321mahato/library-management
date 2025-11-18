@@ -1,0 +1,167 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  student   Student?
+  teacher   Teacher?
+  admin     Admin?
+
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+model Admin {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admins")
+}
+
+model Student {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rollNumber  String   @unique
+  dateOfBirth DateTime
+  address     String
+  phone       String?
+  classId     String
+  class       Class    @relation(fields: [classId], references: [id])
+
+  // Relations
+  attendances Attendance[]
+  grades      Grade[]
+  fees        Fee[]
+
+  @@map("students")
+}
+
+model Teacher {
+  id       String  @id @default(cuid())
+  userId   String  @unique
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject  String
+  phone    String?
+
+  // Relations
+  classes  Class[]
+
+  @@map("teachers")
+}
+
+model Class {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  grade       String
+  section     String
+  teacherId   String
+  teacher     Teacher  @relation(fields: [teacherId], references: [id])
+  academicYear String
+
+  // Relations
+  students    Student[]
+  timetables  Timetable[]
+
+  @@map("classes")
+}
+
+model Subject {
+  id    String @id @default(cuid())
+  name  String @unique
+  code  String @unique
+
+  // Relations
+  grades     Grade[]
+  timetables Timetable[]
+
+  @@map("subjects")
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date      DateTime
+  status    AttendanceStatus
+  remarks   String?
+
+  @@map("attendances")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+model Grade {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  grade     String
+  marks     Float
+  maxMarks  Float
+  examType  String
+  date      DateTime
+
+  @@map("grades")
+}
+
+model Fee {
+  id          String   @id @default(cuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  amount      Float
+  description String
+  dueDate     DateTime
+  paidDate    DateTime?
+  status      FeeStatus @default(PENDING)
+
+  @@map("fees")
+}
+
+enum FeeStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+model Timetable {
+  id        String   @id @default(cuid())
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  day       String
+  startTime String
+  endTime   String
+
+  @@map("timetables")
+}
